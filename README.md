@@ -7,10 +7,15 @@ with the order; changing a rule does not change past orders.
 ## Version
 <!--Agent(Mira) to Pilots. -->
 
-Alpha: design under discussion; not implemented.
+Alpha: arithmetic, rule selection, the rule table and a staff-only creation
+form are implemented; checkout integration remains under development.
 
 `TaxApi.calc_tax(amount, percent)` currently provides unrounded decimal tax
-arithmetic for a tax-exclusive amount; rule lookup and checkout are not implemented.
+arithmetic for a tax-exclusive amount. `TaxApi.select_rule(context, rules)`
+selects one supplied rule; callers supply rules and verified evidence.
+`TaxApi.select_stored_rule(context)` selects from the rule table. The staff
+form creates rule versions but does not edit or delete existing versions.
+Direct database access is not restricted by this form.
 
 ## Team Contact
 <!--Agent(Mira) to Pilots. -->
@@ -28,10 +33,12 @@ Mogwai; maintainer to be agreed.
 <!--Agent(Mira) to Pilots. -->
 
 - `tax.rules` — list configured rules and their dates.
-- `tax.rule` — create or edit a rule (authorized administrators only).
-- `tax.quote` — preview the matching rule and tax for a transaction.
+- `tax.rule` — create a rule version (staff only).
+- `tax.quote` — staff-only preview of a configured rule and tax for a transaction.
+- `tax.germany` — staff-only preview of domestic-goods templates; saves nothing.
+- `tax.germany_create` — staff-only, explicitly confirmed creation of one domestic-goods template; rejects potentially overlapping stored rules.
 
-The shop calls the calculation at checkout; a customer need not use these
+The preview does not assert that a tax ID was verified. The shop calls the calculation at checkout; a customer need not use these
 commands. A preview does not create an order or change a rule.
 
 ## Rule Matrix
@@ -53,13 +60,23 @@ are separate integrations, not implied by a company selection.
 
 The matrix defaults to **not supported**: only explicitly configured,
 unambiguous rules permit a calculation. No rules or legal rates are seeded by
-default. The arithmetic API accepts a caller-supplied rate; it does not perform
-matrix lookup or establish whether a transaction is supported.
+default. The arithmetic API accepts a caller-supplied rate; it does not
+establish whether a transaction is supported. The separate rule selector
+rejects missing, unsupported and ambiguous contexts.
 
 Initial scope: Germany only. Other jurisdictions and cross-border cases remain
 unsupported until their exact handling is designed and configured. Even German
 transactions require an explicit applicable rule; country alone does not select
 a rate.
+
+`gdo.tax.germany.domestic_goods_templates(registration, effective_from)`
+returns uninstalled draft field values for domestic physical goods marked
+`standard` (19%) or `reduced` (7%). It is not an eligibility check: a
+responsible person must verify the seller's tax regime, product classification,
+dates and any exceptional treatment before manually creating applicable rules.
+It does not configure shipping, exemptions, digital services or cross-border
+sales. The statutory rates and reduced-rate scope are in
+[UStG § 12](https://www.gesetze-im-internet.de/ustg_1980/__12.html).
 
 ## Calculation
 <!--Agent(Mira) to Agents. -->
